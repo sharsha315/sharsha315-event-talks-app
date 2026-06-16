@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Notes Dashboard</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation & Quick Info -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="logo-glow"></div>
+                <div class="brand-icon">
+                    <i data-lucide="database" class="icon-primary"></i>
+                </div>
+                <div>
+                    <h1>BigQuery</h1>
+                    <span class="sub-brand">Release Notes Hub</span>
+                </div>
+            </div>
+            
+            <nav class="nav-menu">
+                <div class="nav-label">Main Menu</div>
+                <a href="#" class="nav-item active" id="nav-all">
+                    <i data-lucide="layers"></i>
+                    <span>All Releases</span>
+                    <span class="badge" id="badge-total">0</span>
+                </a>
+                <a href="#" class="nav-item" id="nav-features">
+                    <i data-lucide="sparkles"></i>
+                    <span>Features</span>
+                    <span class="badge badge-success" id="badge-features">0</span>
+                </a>
+                <a href="#" class="nav-item" id="nav-changes">
+                    <i data-lucide="refresh-cw"></i>
+                    <span>Changes & Fixes</span>
+                    <span class="badge badge-warning" id="badge-changes">0</span>
+                </a>
+                <a href="#" class="nav-item" id="nav-deprecations">
+                    <i data-lucide="alert-triangle"></i>
+                    <span>Deprecations</span>
+                    <span class="badge badge-danger" id="badge-deprecations">0</span>
+                </a>
+            </nav>
+
+            <div class="feed-status-card">
+                <div class="status-header">
+                    <span class="status-indicator live"></span>
+                    <span class="status-text">Feed Status: Connected</span>
+                </div>
+                <p class="status-desc">Auto-checking BigQuery feed. Last checked:</p>
+                <time class="status-time" id="last-updated-time">Never</time>
+                <button class="btn-refresh" id="btn-refresh-sidebar">
+                    <i data-lucide="refresh-cw" id="spinner-sidebar"></i>
+                    <span>Check for Updates</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <header class="content-header">
+                <div class="header-title">
+                    <h2>Updates & Releases</h2>
+                    <p>Track latest features, deprecations, and updates for Google Cloud BigQuery.</p>
+                </div>
+                
+                <div class="header-actions">
+                    <div class="search-box">
+                        <i data-lucide="search" class="search-icon"></i>
+                        <input type="text" id="search-input" placeholder="Search updates, keywords, dates...">
+                        <button class="clear-search" id="btn-clear-search">
+                            <i data-lucide="x"></i>
+                        </button>
+                    </div>
+                    
+                    <button class="btn-refresh-pill" id="btn-refresh-header">
+                        <i data-lucide="refresh-cw" id="spinner-header"></i>
+                        <span>Refresh Feed</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Error Banner -->
+            <div class="error-banner hidden" id="error-banner">
+                <i data-lucide="alert-circle"></i>
+                <span id="error-message">Failed to load releases. Please try again.</span>
+                <button class="btn-close-error" id="btn-close-error">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+
+            <!-- Content Grid Layout -->
+            <div class="content-grid">
+                <!-- Releases List Container -->
+                <section class="releases-section">
+                    <!-- Loading Skeleton State -->
+                    <div class="skeleton-container" id="skeleton-container">
+                        <div class="skeleton-card">
+                            <div class="skeleton-header">
+                                <div class="skeleton-title"></div>
+                                <div class="skeleton-tag"></div>
+                            </div>
+                            <div class="skeleton-line"></div>
+                            <div class="skeleton-line"></div>
+                            <div class="skeleton-line short"></div>
+                        </div>
+                        <div class="skeleton-card">
+                            <div class="skeleton-header">
+                                <div class="skeleton-title"></div>
+                                <div class="skeleton-tag"></div>
+                            </div>
+                            <div class="skeleton-line"></div>
+                            <div class="skeleton-line"></div>
+                            <div class="skeleton-line short"></div>
+                        </div>
+                        <div class="skeleton-card">
+                            <div class="skeleton-header">
+                                <div class="skeleton-title"></div>
+                                <div class="skeleton-tag"></div>
+                            </div>
+                            <div class="skeleton-line"></div>
+                            <div class="skeleton-line"></div>
+                            <div class="skeleton-line short"></div>
+                        </div>
+                    </div>
+
+                    <!-- Empty State -->
+                    <div class="empty-state hidden" id="empty-state">
+                        <div class="empty-icon-container">
+                            <i data-lucide="search-code"></i>
+                        </div>
+                        <h3>No release notes found</h3>
+                        <p>We couldn't find any updates matching your search query or selected filter.</p>
+                        <button class="btn-reset-filters" id="btn-reset-filters">Reset Filters</button>
+                    </div>
+
+                    <!-- Releases List -->
+                    <div class="releases-list" id="releases-list">
+                        <!-- Rendered dynamically via JS -->
+                    </div>
+                </section>
+
+                <!-- Tweet Composer Panel -->
+                <section class="composer-section" id="composer-section">
+                    <div class="composer-card">
+                        <div class="composer-header">
+                            <i data-lucide="twitter" class="twitter-icon"></i>
+                            <h3>Tweet Composer</h3>
+                        </div>
+                        
+                        <div class="composer-body" id="composer-empty-state">
+                            <div class="empty-composer-visual">
+                                <i data-lucide="send" class="floating-send-icon"></i>
+                            </div>
+                            <h4>Draft a Tweet</h4>
+                            <p>Select any specific update from the cards on the left using the <strong>"Select for Tweet"</strong> button to draft a tweet instantly.</p>
+                        </div>
+
+                        <div class="composer-body hidden" id="composer-form-state">
+                            <div class="selected-note-preview">
+                                <div class="preview-header">
+                                    <span class="preview-label">Selected Update</span>
+                                    <span class="preview-date" id="selected-date-badge">June 15, 2026</span>
+                                </div>
+                                <h4 class="preview-title" id="selected-title-badge">Feature Update</h4>
+                            </div>
+
+                            <div class="tweet-editor-wrapper">
+                                <textarea id="tweet-textarea" placeholder="Compose your tweet..."></textarea>
+                                
+                                <div class="hashtags-helper">
+                                    <span class="helper-label">Quick Tags:</span>
+                                    <div class="tag-pills">
+                                        <button class="tag-pill" data-tag="#BigQuery">#BigQuery</button>
+                                        <button class="tag-pill" data-tag="#GoogleCloud">#GoogleCloud</button>
+                                        <button class="tag-pill" data-tag="#GCP">#GCP</button>
+                                        <button class="tag-pill" data-tag="#DataEngineering">#DataEng</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="composer-footer">
+                                <div class="character-counter-container">
+                                    <svg class="progress-ring" width="36" height="36">
+                                        <circle class="progress-ring__bg" stroke="#2f3336" stroke-width="3" fill="transparent" r="14" cx="18" cy="18"/>
+                                        <circle class="progress-ring__circle" stroke="#1d9bf0" stroke-width="3" fill="transparent" r="14" cx="18" cy="18"/>
+                                    </svg>
+                                    <span class="char-count" id="char-count-text">280</span>
+                                </div>
+                                
+                                <button class="btn-tweet" id="btn-tweet-share">
+                                    <i data-lucide="send"></i>
+                                    <span>Post on X</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Mobile Sticky Floating Composer Bar -->
+    <div class="mobile-tweet-bar hidden" id="mobile-tweet-bar">
+        <div class="mobile-bar-details">
+            <span class="mobile-bar-title" id="mobile-bar-text">Update Selected</span>
+            <span class="mobile-bar-sub">Ready to Tweet</span>
+        </div>
+        <button class="btn-mobile-tweet" id="btn-mobile-open">
+            <i data-lucide="twitter"></i>
+            <span>Tweet</span>
+        </button>
+    </div>
+
+    <!-- Custom Javascript -->
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
