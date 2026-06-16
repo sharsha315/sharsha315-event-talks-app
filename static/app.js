@@ -21,6 +21,7 @@ const spinnerHeader = document.getElementById('spinner-header');
 const btnRefreshSidebar = document.getElementById('btn-refresh-sidebar');
 const spinnerSidebar = document.getElementById('spinner-sidebar');
 const lastUpdatedTime = document.getElementById('last-updated-time');
+const btnExportCsv = document.getElementById('btn-export-csv');
 
 // Sidebar Nav Items & Badges
 const navAll = document.getElementById('nav-all');
@@ -115,6 +116,12 @@ function setupEventListeners() {
 
     // Share action
     btnTweetShare.addEventListener('click', shareOnTwitter);
+    
+    // Export CSV action
+    if (btnExportCsv) {
+        btnExportCsv.addEventListener('click', exportToCSV);
+    }
+    
     btnMobileOpen.addEventListener('click', () => {
         // If mobile sticky bar is clicked, it opens the share intent or scrolls to composer
         if (selectedReleaseId) {
@@ -318,6 +325,9 @@ function renderReleases() {
                     <div class="tags-row">${tagsHtml}</div>
                 </div>
                 <div class="card-actions">
+                    <button class="btn-card-link" onclick="copyCardToClipboard('${release.id}', this)" title="Copy text to clipboard">
+                        <i data-lucide="copy"></i>
+                    </button>
                     ${release.link ? `
                         <a href="${release.link}" target="_blank" class="btn-card-link" title="Open official release notes page">
                             <i data-lucide="external-link"></i>
@@ -514,4 +524,121 @@ function shareOnTwitter() {
         const twitterUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
         window.open(twitterUrl, '_blank', 'noopener,noreferrer');
     }
+}
+
+// Copy single release note clean text to clipboard
+window.copyCardToClipboard = function(id, btn) {
+    const release = allReleases.find(r => r.id === id);
+    if (!release) return;
+    
+    const tempDiv = document.createElement('div');
+    tempDiv.innerHTML = release.content;
+    
+    // Remove tables and pre blocks for clean copying
+    const preBlocks = tempDiv.querySelectorAll('pre');
+    preBlocks.forEach(pre => pre.remove());
+    
+    const tableBlocks = tempDiv.querySelectorAll('table');
+    tableBlocks.forEach(tbl => tbl.remove());
+    
+    const bodyText = tempDiv.innerText || tempDiv.textContent || "";
+    const plainText = `Google BigQuery Update (${release.formatted_date}):\n\n${bodyText.trim()}\n\nOfficial Link: ${release.link || 'https://cloud.google.com/bigquery/docs/release-notes'}`;
+    
+    // Attempt modern copy
+    const performCopy = () => {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            return navigator.clipboard.writeText(plainText);
+        } else {
+            // Fallback for non-secure contexts
+            const textArea = document.createElement("textarea");
+            textArea.value = plainText;
+            textArea.style.position = "fixed";  // prevent scrolling to bottom
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                return Promise.resolve();
+            } catch (err) {
+                document.body.removeChild(textArea);
+                return Promise.reject(err);
+            }
+        }
+    };
+    
+    performCopy().then(() => {
+        // Swap copy icon with success check icon
+        const iconEl = btn.querySelector('i');
+        if (iconEl) {
+            btn.innerHTML = `<i data-lucide="check" style="color: var(--color-success)"></i>`;
+            lucide.createIcons();
+            
+            setTimeout(() => {
+                btn.innerHTML = `<i data-lucide="copy"></i>`;
+                lucide.createIcons();
+            }, 2000);
+        }
+    }).catch(err => {
+        console.error('Copy failed:', err);
+        alert('Failed to copy to clipboard.');
+    });
+};
+
+// Export currently filtered list of release notes to CSV
+function exportToCSV() {
+    if (filteredReleases.length === 0) {
+        alert("No release notes available to export.");
+        return;
+    }
+    
+    const headers = ["Date", "Title", "Categories", "Content", "Official Link"];
+    
+    const rows = filteredReleases.map(release => {
+        const tempDiv = document.createElement('div');
+        tempDiv.innerHTML = release.content;
+        
+        // Remove code blocks and tables to keep cells clean in CSV representation
+        const preBlocks = tempDiv.querySelectorAll('pre');
+        preBlocks.forEach(pre => pre.remove());
+        const tableBlocks = tempDiv.querySelectorAll('table');
+        tableBlocks.forEach(tbl => tbl.remove());
+        
+        const plainContent = (tempDiv.innerText || tempDiv.textContent || "").trim();
+        const categories = release.tags.join(', ');
+        
+        return [
+            release.formatted_date,
+            release.title,
+            categories,
+            plainContent,
+            release.link
+        ];
+    });
+    
+    const escapeCSVValue = (val) => {
+        if (val === null || val === undefined) return '';
+        let formatted = val.toString().replace(/"/g, '""'); // escape double quotes
+        if (formatted.includes(',') || formatted.includes('"') || formatted.includes('\n') || formatted.includes('\r')) {
+            formatted = `"${formatted}"`;
+        }
+        return formatted;
+    };
+    
+    const csvContent = [
+        headers.map(escapeCSVValue).join(','),
+        ...rows.map(row => row.map(escapeCSVValue).join(','))
+    ].join('\r\n');
+    
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    const dateStr = new Date().toISOString().slice(0, 10);
+    
+    link.setAttribute("href", url);
+    link.setAttribute("download", `bigquery_releases_${dateStr}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
 }

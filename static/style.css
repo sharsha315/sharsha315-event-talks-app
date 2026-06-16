@@ -444,6 +444,35 @@ body {
     height: 16px;
 }
 
+.btn-export-csv {
+    background-color: var(--bg-secondary);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-md);
+    padding: 10px 18px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: var(--transition-smooth);
+}
+
+.btn-export-csv:hover {
+    background-color: var(--border-hover);
+    border-color: var(--text-muted);
+}
+
+.btn-export-csv:active {
+    transform: translateY(0);
+}
+
+.btn-export-csv i {
+    width: 16px;
+    height: 16px;
+}
+
 /* Error Banner */
 .error-banner {
     background-color: var(--color-danger-bg);
